@@ -4,8 +4,8 @@
  * Startup fails fast: bad config or a missing database exits with code 1 and a clear message
  * before the server accepts any traffic.
  *
- * Shutdown is graceful (12-factor, factor IX: disposability). On SIGTERM (what Docker, ECS and
- * Kubernetes send) or SIGINT (Ctrl+C), the server stops accepting connections, lets in-flight
+ * Shutdown is graceful (12-factor, factor IX: disposability). On SIGTERM (what ECS, Kubernetes and
+ * most process managers send) or SIGINT (Ctrl+C), the server stops accepting connections, lets in-flight
  * requests finish, closes the databases, and exits 0. A timer forces exit if that takes too long.
  */
 import { existsSync } from 'node:fs';

@@ -57,7 +57,7 @@ Locked. The builder does not reopen these; the reviewer (Davin) can overturn any
 - **SQL:** parameterized statements only (`?` placeholders), never string interpolation of input. Prepare statements once, in the repository constructor.
 - **No `any`.** DB rows get explicit row types; mapping to API shapes happens in one mapper.
 - **Commits:** small, one logical change each, conventional style (`feat(movies): …`). Order in §13. Do not push or create the GitHub repo without Davin's explicit go-ahead.
-- **Gates that must pass before handoff:** `npm run lint`, `npm run typecheck`, `npm test` (all green), `docker build` succeeds, and every route in §5 was hit against the running server.
+- **Gates that must pass before handoff:** `npm run lint`, `npm run typecheck`, `npm test` (all green), `npm run build` succeeds, and every route in §5 was hit against the running server.
 
 ## 5. Routes, files, interfaces
 
@@ -104,8 +104,7 @@ movie-services/
 │  ├─ unit/…                    # mirrors src/ for pure functions + service with fakes
 │  ├─ integration/…             # Supertest against createApp() with the real DBs
 │  └─ helpers/                  # fakes for repositories, test app builder
-├─ .env.example  .gitignore  .dockerignore  .editorconfig  .nvmrc
-├─ Dockerfile                   # multi-stage, node:24-slim, non-root user
+├─ .env.example  .gitignore  .editorconfig  .nvmrc
 ├─ .github/workflows/ci.yml     # lint, typecheck, test on push/PR
 ├─ eslint.config.js  .prettierrc  tsconfig.json  tsconfig.build.json  vitest.config.ts
 └─ README.md                    # written like a PR description (see §14)
@@ -315,26 +314,26 @@ No body parser is mounted: every route is `GET`.
 
 ## 7. Usage paths
 
-| ID    | Who                      | Entry point                                                        | Steps                                                             | Expected outcome                                                                                           |
-| ----- | ------------------------ | ------------------------------------------------------------------ | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| UP-01 | API client               | `GET /api/v1/movies`                                               | no query                                                          | 200, 50 items, `page: 1`, `totalItems: 45430`, `totalPages: 909`, each item has exactly the 5 summary keys |
-| UP-02 | API client               | `GET /api/v1/movies?page=2`                                        |                                                                   | 200, the next 50 by `movieId`, no overlap with page 1                                                      |
-| UP-03 | API client               | `GET /api/v1/movies?page=909`                                      | last page                                                         | 200, 30 items                                                                                              |
-| UP-04 | API client               | `GET /api/v1/movies?page=910`                                      | past the end                                                      | 200, `data: []`, totals unchanged                                                                          |
-| UP-05 | API client               | `GET /api/v1/movies/tt0113101`                                     |                                                                   | 200, Four Rooms, `budget: "$4,000,000"`, `runtime: 98`, companies include "Miramax Films"                  |
-| UP-06 | API client               | `GET /api/v1/movies/tt0120753`                                     | movie with ratings                                                | 200, `averageRating` is a number (4.49 with this data)                                                     |
-| UP-07 | API client               | `GET /api/v1/movies/tt0105695`                                     | movie with no ratings (confirmed: movieId 33 has no ratings rows) | 200, `averageRating: null`                                                                                 |
-| UP-08 | API client               | `GET /api/v1/movies/year/1995`                                     | default order                                                     | 200, `totalItems: 598`, every `releaseDate` starts `1995-`, dates non-decreasing                           |
-| UP-09 | API client               | `GET /api/v1/movies/year/1995?order=desc`                          |                                                                   | 200, same total, dates non-increasing, first item is `tt0114272` "Restoration" (1995-12-29)                |
-| UP-10 | API client               | `GET /api/v1/movies/year/1995?order=desc&page=12`                  | last page of desc                                                 | 200, 48 items (598 − 11×50)                                                                                |
-| UP-11 | API client               | `GET /api/v1/movies/genre/Drama`                                   |                                                                   | 200, `totalItems: 20243`, every item's `genres` contains "Drama"                                           |
-| UP-12 | API client               | `GET /api/v1/movies/genre/science%20fiction`                       | lower case, encoded space                                         | 200, `totalItems: 3042`                                                                                    |
-| UP-13 | Ops / load balancer      | `GET /health`                                                      |                                                                   | 200 `{ "status": "ok" }`                                                                                   |
-| UP-14 | Client tracing a request | any route with header `X-Request-Id: abc-123`                      |                                                                   | response has `X-Request-Id: abc-123`; the log line carries `req.id: "abc-123"`                             |
-| UP-15 | Developer                | `npm ci && npm run dev` on a fresh clone                           | no `.env`                                                         | server listens on 3000 with defaults; README examples work                                                 |
-| UP-16 | Ops                      | `docker build -t movie-api . && docker run -p 3000:3000 movie-api` |                                                                   | UP-01 and UP-13 pass against the container                                                                 |
-| UP-17 | Reviewer                 | import `postman/movie-api.postman_collection.json`                 | run the collection                                                | every request returns the documented status                                                                |
-| UP-18 | Ops                      | send SIGTERM to the running server                                 |                                                                   | log "shutting down", in-flight request completes, exit code 0                                              |
+| ID    | Who                      | Entry point                                                                                      | Steps                                                             | Expected outcome                                                                                           |
+| ----- | ------------------------ | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| UP-01 | API client               | `GET /api/v1/movies`                                                                             | no query                                                          | 200, 50 items, `page: 1`, `totalItems: 45430`, `totalPages: 909`, each item has exactly the 5 summary keys |
+| UP-02 | API client               | `GET /api/v1/movies?page=2`                                                                      |                                                                   | 200, the next 50 by `movieId`, no overlap with page 1                                                      |
+| UP-03 | API client               | `GET /api/v1/movies?page=909`                                                                    | last page                                                         | 200, 30 items                                                                                              |
+| UP-04 | API client               | `GET /api/v1/movies?page=910`                                                                    | past the end                                                      | 200, `data: []`, totals unchanged                                                                          |
+| UP-05 | API client               | `GET /api/v1/movies/tt0113101`                                                                   |                                                                   | 200, Four Rooms, `budget: "$4,000,000"`, `runtime: 98`, companies include "Miramax Films"                  |
+| UP-06 | API client               | `GET /api/v1/movies/tt0120753`                                                                   | movie with ratings                                                | 200, `averageRating` is a number (4.49 with this data)                                                     |
+| UP-07 | API client               | `GET /api/v1/movies/tt0105695`                                                                   | movie with no ratings (confirmed: movieId 33 has no ratings rows) | 200, `averageRating: null`                                                                                 |
+| UP-08 | API client               | `GET /api/v1/movies/year/1995`                                                                   | default order                                                     | 200, `totalItems: 598`, every `releaseDate` starts `1995-`, dates non-decreasing                           |
+| UP-09 | API client               | `GET /api/v1/movies/year/1995?order=desc`                                                        |                                                                   | 200, same total, dates non-increasing, first item is `tt0114272` "Restoration" (1995-12-29)                |
+| UP-10 | API client               | `GET /api/v1/movies/year/1995?order=desc&page=12`                                                | last page of desc                                                 | 200, 48 items (598 − 11×50)                                                                                |
+| UP-11 | API client               | `GET /api/v1/movies/genre/Drama`                                                                 |                                                                   | 200, `totalItems: 20243`, every item's `genres` contains "Drama"                                           |
+| UP-12 | API client               | `GET /api/v1/movies/genre/science%20fiction`                                                     | lower case, encoded space                                         | 200, `totalItems: 3042`                                                                                    |
+| UP-13 | Ops / load balancer      | `GET /health`                                                                                    |                                                                   | 200 `{ "status": "ok" }`                                                                                   |
+| UP-14 | Client tracing a request | any route with header `X-Request-Id: abc-123`                                                    |                                                                   | response has `X-Request-Id: abc-123`; the log line carries `req.id: "abc-123"`                             |
+| UP-15 | Developer                | `npm ci && npm run dev` on a fresh clone                                                         | no `.env`                                                         | server listens on 3000 with defaults; README examples work                                                 |
+| UP-16 | Ops                      | (removed: no Docker image is shipped; `npm ci && npm run build && npm start` is the deploy path) |                                                                   | —                                                                                                          |
+| UP-17 | Reviewer                 | import `postman/movie-api.postman_collection.json`                                               | run the collection                                                | every request returns the documented status                                                                |
+| UP-18 | Ops                      | send SIGTERM to the running server                                                               |                                                                   | log "shutting down", in-flight request completes, exit code 0                                              |
 
 ## 8. Failure modes and seams
 
@@ -426,14 +425,13 @@ Verify-only (manual, logged in the handoff): FM-24, FM-25 (run with bad env), FM
 
 ## 12. Acceptance
 
-- Gates: `npm run lint`, `npm run typecheck`, `npm test`, `docker build` all pass. CI workflow green on the first push.
+- Gates: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` all pass. CI workflow green on the first push.
 - `verify-feature` walks: UP-01 … UP-18, FM-01 … FM-34.
 - Postman screenshots in `docs/screenshots/` for: list all, page 2, details (with rating), by year asc, by year desc, by genre, one 400, one 404. Embedded in the README.
 
 ## 13. Rollout and runbook
 
 - **Local:** `npm ci && npm run dev` (defaults need no `.env`). `.env.example` documents every variable.
-- **Docker:** multi-stage build (deps → build → runtime on `node:24-slim`), copies `dist/`, production `node_modules` and `db/`, runs as the `node` user, `EXPOSE 3000`, `HEALTHCHECK` hits `/health`.
 - **CI:** `.github/workflows/ci.yml` runs `npm ci`, lint, typecheck, test on push and PR (Node 24).
 - **Rollback:** stateless and read-only; redeploy the previous image.
 - **Commit order** (each one builds and passes its tests):
@@ -449,7 +447,7 @@ Verify-only (manual, logged in the handoff): FM-24, FM-25 (run with bad env), FM
   10. `feat(movies): movies by genre`
   11. `feat(health): health endpoint and graceful shutdown`
   12. `test: failure-mode integration tests with injected fakes`
-  13. `chore: Dockerfile and CI workflow`
+  13. `chore: CI workflow`
   14. `docs: README, Postman collection and screenshots`
 
 ## 14. Handoff notes (the builder writes these into the README)
@@ -457,7 +455,7 @@ Verify-only (manual, logged in the handoff): FM-24, FM-25 (run with bad env), FM
 The README is written like a PR description:
 
 1. **Summary:** what the service does, in three lines.
-2. **Quick start:** clone, install, run, test; Docker.
+2. **Quick start:** clone, install, run, test.
 3. **Endpoints:** the table from §5.4 with one curl example each, and screenshots.
 4. **Architecture:** a small diagram (request → middleware → router → controller → service → repositories → SQLite ×2), the folder tree, and one paragraph on how to add a new endpoint (worked example: "movies by language").
 5. **Design decisions and trade-offs:** the important rows of §2, each with its reason.

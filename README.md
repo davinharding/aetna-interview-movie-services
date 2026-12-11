@@ -10,7 +10,7 @@ The original exercise is in [docs/assignment.md](docs/assignment.md). The implem
 - Dependencies are wired in one composition root through constructor injection, so tests can swap in fakes for any layer.
 - Input is validated with Zod at the HTTP edge, and every error uses one consistent JSON shape.
 - Logs are structured JSON with a request id. `/health` reports on both databases, and shutdown is graceful.
-- 125 tests (Vitest + Supertest), including the failure modes. CI runs on every push. A Dockerfile is included.
+- 125 tests (Vitest + Supertest), including the failure modes. CI runs on every push.
 
 ---
 
@@ -27,13 +27,6 @@ npm run dev          # http://localhost:3000, restarts on change
 npm test             # all tests
 npm run check        # lint + typecheck + format check + tests (what CI runs)
 npm run build && npm start   # compiled production build
-```
-
-With Docker:
-
-```bash
-docker build -t movie-api .
-docker run -p 3000:3000 movie-api
 ```
 
 ### Configuration
