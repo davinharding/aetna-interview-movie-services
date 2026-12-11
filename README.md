@@ -139,7 +139,24 @@ An unknown genre, or a valid year with no movies, is not an error: it returns an
 
 ### Screenshots
 
-Postman screenshots of each endpoint are in [`docs/screenshots/`](docs/screenshots/).
+Taken in Postman against a local server (`npm run dev`), using the collection in [`postman/`](postman/).
+
+![List all movies, page 1](docs/screenshots/01-list-all.png)
+
+![Movie details with an average rating](docs/screenshots/03-details.png)
+
+All 14 requests in the collection:
+
+| Stories                                                                                | Errors and edge cases                                                             | Operations                                        |
+| -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------- |
+| [01 List all movies, page 1](docs/screenshots/01-list-all.png)                         | [09 Invalid page (400)](docs/screenshots/09-error-invalid-page.png)               | [14 Health check](docs/screenshots/14-health.png) |
+| [02 List all movies, page 2](docs/screenshots/02-list-page-2.png)                      | [10 Invalid year (400)](docs/screenshots/10-error-invalid-year.png)               |                                                   |
+| [03 Movie details, with a rating](docs/screenshots/03-details.png)                     | [11 Malformed IMDb id (400)](docs/screenshots/11-error-malformed-imdb-id.png)     |                                                   |
+| [04 Movie details, no ratings](docs/screenshots/04-details-no-ratings.png)             | [12 Unknown movie (404)](docs/screenshots/12-error-unknown-movie.png)             |                                                   |
+| [05 Movies by year, oldest first](docs/screenshots/05-year-asc.png)                    | [13 Unknown genre (empty page, 200)](docs/screenshots/13-unknown-genre-empty.png) |                                                   |
+| [06 Movies by year, newest first](docs/screenshots/06-year-desc.png)                   |                                                                                   |                                                   |
+| [07 Movies by genre](docs/screenshots/07-genre.png)                                    |                                                                                   |                                                   |
+| [08 Movies by genre, multi-word, lower case](docs/screenshots/08-genre-multi-word.png) |                                                                                   |                                                   |
 
 ---
 
@@ -252,6 +269,8 @@ npm test
 | Integration   | `tests/integration/`                        | Every endpoint through the real Express app and the real databases, using Supertest (in-process HTTP, no server or port needed). Exact counts, sort order, page boundaries, every validation rule |
 | Failure modes | `tests/integration/failures.test.ts`        | The app built with repositories and health checks that throw: a generic 500 with the request id, the full error in the logs, and a 503 from `/health`                                             |
 | Health probes | `tests/integration/repository-ping.test.ts` | Each repository's `ping()` fails when its database file is truncated to 0 bytes or overwritten while the app has it open, so `/health` returns 503                                                |
+
+Beyond the automated tests, every spec item was also walked against the running production build, including broken databases and shutdown mid-request. The results, and the one bug the walk found, are in [docs/verification.md](docs/verification.md).
 
 Failure modes are reached through dependency injection rather than debug flags, so no test-only code ships in production. Each test names the spec item it covers (`UP-nn` for usage paths, `FM-nn` for failure modes).
 
