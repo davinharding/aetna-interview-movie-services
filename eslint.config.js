@@ -15,6 +15,20 @@ export default tseslint.config(
     rules: {
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      // Repositories are async by design even where better-sqlite3 is synchronous (spec D4), so an
+      // async method without an await is intentional here.
+      '@typescript-eslint/require-await': 'off',
+    },
+  },
+  {
+    // Supertest types response bodies as `any`. Tests assert on those bodies directly, and the
+    // assertions themselves check the shape, so the no-unsafe-* rules only add noise here.
+    files: ['tests/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-unsafe-assignment': 'off',
+      '@typescript-eslint/no-unsafe-member-access': 'off',
+      '@typescript-eslint/no-unsafe-argument': 'off',
+      '@typescript-eslint/no-unsafe-call': 'off',
     },
   },
   {

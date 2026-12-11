@@ -1,0 +1,22 @@
+/**
+ * HTTP adapter for the movies endpoints: read and validate the request, call the service, send JSON.
+ *
+ * No business rules and no SQL live here. Errors are not caught: Express 5 forwards a rejected
+ * promise from an async handler to the central error handler, which renders the error envelope.
+ *
+ * Handlers are arrow-function properties so `this` stays bound when the router calls them.
+ */
+import type { RequestHandler } from 'express';
+import { parseOrThrow } from '../../shared/http/validate.js';
+import type { MoviesService } from './movies.service.js';
+import { listQuerySchema } from './movies.schemas.js';
+
+export class MoviesController {
+  constructor(private readonly service: MoviesService) {}
+
+  /** GET /api/v1/movies?page= */
+  list: RequestHandler = async (req, res) => {
+    const { page } = parseOrThrow(listQuerySchema, req.query);
+    res.json(await this.service.list(page));
+  };
+}
