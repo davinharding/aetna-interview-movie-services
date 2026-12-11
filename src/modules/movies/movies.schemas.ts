@@ -7,6 +7,7 @@
  */
 import { z } from 'zod';
 import { pageSchema } from '../../shared/http/pagination.js';
+import { SORT_ORDERS } from './movies.types.js';
 
 /** ?page= for GET /movies and GET /movies/genre/:genre. */
 export const listQuerySchema = z.object({ page: pageSchema });
@@ -33,7 +34,7 @@ export const yearQuerySchema = z.object({
   order: z
     .string({ error: ORDER_MESSAGE })
     .toLowerCase()
-    .pipe(z.enum(['asc', 'desc'], { error: ORDER_MESSAGE }))
+    .pipe(z.enum(SORT_ORDERS, { error: ORDER_MESSAGE }))
     .default('asc'),
 });
 

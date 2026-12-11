@@ -7,7 +7,7 @@
  * message: no stack traces, SQL or file paths leak out (spec FM-26).
  */
 import type { ErrorRequestHandler, Request, RequestHandler } from 'express';
-import { AppError, type ErrorDetail } from '../errors/app-error.js';
+import { AppError, NotFoundError, type ErrorDetail } from '../errors/app-error.js';
 
 interface ErrorBody {
   error: { code: string; message: string; details?: ErrorDetail[]; requestId: string };
@@ -35,8 +35,7 @@ function clientErrorStatus(err: unknown): number | undefined {
 /** Runs when no route matched: a JSON 404 instead of Express's default HTML page (spec FM-15). */
 export const notFoundHandler: RequestHandler = (req, _res, next) => {
   next(
-    new AppError(
-      404,
+    new NotFoundError(
       'ROUTE_NOT_FOUND',
       `No route for ${req.method} ${req.path}. See the README for available endpoints.`,
     ),

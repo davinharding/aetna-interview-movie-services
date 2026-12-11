@@ -16,8 +16,10 @@ export const MAX_PAGE = 1_000_000;
 const PAGE_MESSAGE = `page must be a whole number between 1 and ${MAX_PAGE}`;
 
 /**
- * Query strings are always text, so the value is coerced to a number first. Coercion also rejects
- * repeated params (`?page=1&page=2` arrives as an array and becomes NaN), "", "abc" and "1.5".
+ * Query strings are always text, so the value is coerced with Number() first, then checked.
+ * Together that rejects repeated params (`?page=1&page=2` arrives as an array and becomes NaN),
+ * "abc" (NaN), "" (0, below the minimum) and "1.5" (not whole). Number() also reads spellings
+ * such as "1e1" or "0x2" as the whole numbers they denote, which is harmless here.
  */
 export const pageSchema = z.coerce
   .number({ error: PAGE_MESSAGE })

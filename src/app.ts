@@ -16,7 +16,7 @@ import type { MoviesService } from './modules/movies/movies.service.js';
 import { errorHandler, notFoundHandler } from './shared/http/error-handler.js';
 import { createHttpLogger } from './shared/logging/logger.js';
 
-export const API_PREFIX = '/api/v1';
+const API_PREFIX = '/api/v1';
 
 export interface AppDependencies {
   logger: Logger;

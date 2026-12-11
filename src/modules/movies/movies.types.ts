@@ -27,7 +27,9 @@ export interface MovieDetailsRow extends MovieSummaryRow {
   language: string | null;
 }
 
-export type SortOrder = 'asc' | 'desc';
+/** The two sort directions for the year endpoint; the zod schema validates against this list. */
+export const SORT_ORDERS = ['asc', 'desc'] as const;
+export type SortOrder = (typeof SORT_ORDERS)[number];
 
 /** One item in any movie list. */
 export interface MovieSummary {
