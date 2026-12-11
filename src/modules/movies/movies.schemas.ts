@@ -8,7 +8,7 @@
 import { z } from 'zod';
 import { pageSchema } from '../../shared/http/pagination.js';
 
-/** ?page= for GET /movies. */
+/** ?page= for GET /movies and GET /movies/genre/:genre. */
 export const listQuerySchema = z.object({ page: pageSchema });
 
 const YEAR_MESSAGE = 'year must be a 4-digit year between 1800 and 2100';
@@ -35,6 +35,18 @@ export const yearQuerySchema = z.object({
     .toLowerCase()
     .pipe(z.enum(['asc', 'desc'], { error: ORDER_MESSAGE }))
     .default('asc'),
+});
+
+const GENRE_MESSAGE = 'genre must be 1 to 50 characters';
+
+/**
+ * :genre for GET /movies/genre/:genre. Express has already URL-decoded it ("Science%20Fiction"
+ * arrives as "Science Fiction"). Surrounding spaces are trimmed (FM-09). An unknown genre is
+ * allowed through and returns an empty page: a filter that matches nothing is still a valid
+ * query (FM-08).
+ */
+export const genreParamsSchema = z.object({
+  genre: z.string().trim().min(1, { error: GENRE_MESSAGE }).max(50, { error: GENRE_MESSAGE }),
 });
 
 /**

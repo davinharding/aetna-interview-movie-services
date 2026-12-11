@@ -33,6 +33,11 @@ export class MoviesService {
     return this.paginate(page, (request) => this.movies.findByYear(year, order, request));
   }
 
+  /** Story: movies in one genre, 50 per page. An unknown genre is an empty page, not an error. */
+  listByGenre(genre: string, page: number): Promise<Paginated<MovieSummary>> {
+    return this.paginate(page, (request) => this.movies.findByGenre(genre, request));
+  }
+
   /**
    * Story: details for one movie, including its average rating from the ratings database.
    * The two databases are composed here, in the service, rather than joined in SQL (spec D6).

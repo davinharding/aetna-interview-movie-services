@@ -27,6 +27,7 @@ export function fakeMoviesRepository(
   return {
     findAll: async () => ({ items: rows, totalItems: rows.length }),
     findByYear: async () => ({ items: rows, totalItems: rows.length }),
+    findByGenre: async () => ({ items: rows, totalItems: rows.length }),
     findByImdbId: async (imdbId) => rows.find((row) => row.imdbId === imdbId),
     ...overrides,
   };

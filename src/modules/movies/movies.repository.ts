@@ -23,6 +23,9 @@ export interface MoviesRepository {
     page: PageRequest,
   ): Promise<PageResult<MovieSummaryRow>>;
 
+  /** Movies tagged with `genre` (exact name, case-insensitive), ordered by movieId. */
+  findByGenre(genre: string, page: PageRequest): Promise<PageResult<MovieSummaryRow>>;
+
   /** One movie by IMDb id, or undefined if there is none. */
   findByImdbId(imdbId: string): Promise<MovieDetailsRow | undefined>;
 }
@@ -40,6 +43,8 @@ export class SqliteMoviesRepository implements MoviesRepository {
   private readonly listByYearAsc;
   private readonly listByYearDesc;
   private readonly countByYear;
+  private readonly listByGenre;
+  private readonly countByGenre;
   private readonly byImdbId;
 
   constructor(db: SqliteDatabase) {
@@ -65,6 +70,20 @@ export class SqliteMoviesRepository implements MoviesRepository {
       `SELECT COUNT(*) AS total FROM movies ${inYear}`,
     );
 
+    // genres holds JSON like [{"id": 18, "name": "Drama"}]. json_each expands it into rows so the
+    // match is on a whole genre name. A LIKE '%Drama%' search could match the wrong genre or
+    // text inside another field. json_valid guards json_each, which throws on invalid JSON (every
+    // genres value is valid today). lower() on both sides makes the match case-insensitive (D15).
+    const hasGenre = `WHERE json_valid(genres) AND EXISTS (
+      SELECT 1 FROM json_each(genres) WHERE lower(json_extract(value, '$.name')) = lower(?)
+    )`;
+    this.listByGenre = db.prepare<[string, number, number], MovieSummaryRow>(
+      `SELECT ${SUMMARY_COLUMNS} FROM movies ${hasGenre} ORDER BY movieId LIMIT ? OFFSET ?`,
+    );
+    this.countByGenre = db.prepare<[string], CountRow>(
+      `SELECT COUNT(*) AS total FROM movies ${hasGenre}`,
+    );
+
     this.byImdbId = db.prepare<[string], MovieDetailsRow>(
       `SELECT ${DETAILS_COLUMNS} FROM movies WHERE imdbId = ? LIMIT 1`,
     );
@@ -88,6 +107,16 @@ export class SqliteMoviesRepository implements MoviesRepository {
     return {
       items: list.all(from, to, limit, offset),
       totalItems: this.countByYear.get(from, to)?.total ?? 0,
+    };
+  }
+
+  async findByGenre(
+    genre: string,
+    { limit, offset }: PageRequest,
+  ): Promise<PageResult<MovieSummaryRow>> {
+    return {
+      items: this.listByGenre.all(genre, limit, offset),
+      totalItems: this.countByGenre.get(genre)?.total ?? 0,
     };
   }
 

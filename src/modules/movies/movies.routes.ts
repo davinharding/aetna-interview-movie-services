@@ -10,6 +10,7 @@ export function createMoviesRouter(controller: MoviesController): Router {
 
   router.get('/', controller.list);
   router.get('/year/:year', controller.listByYear);
+  router.get('/genre/:genre', controller.listByGenre);
   // Keep '/:imdbId' last: it matches any single segment, so more specific routes go above it.
   router.get('/:imdbId', controller.getDetails);
 

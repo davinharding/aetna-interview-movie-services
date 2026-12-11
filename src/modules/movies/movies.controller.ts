@@ -10,6 +10,7 @@ import type { RequestHandler } from 'express';
 import { parseOrThrow } from '../../shared/http/validate.js';
 import type { MoviesService } from './movies.service.js';
 import {
+  genreParamsSchema,
   imdbIdParamsSchema,
   listQuerySchema,
   yearParamsSchema,
@@ -30,6 +31,13 @@ export class MoviesController {
     const { year } = parseOrThrow(yearParamsSchema, req.params);
     const { page, order } = parseOrThrow(yearQuerySchema, req.query);
     res.json(await this.service.listByYear(year, order, page));
+  };
+
+  /** GET /api/v1/movies/genre/:genre?page= */
+  listByGenre: RequestHandler = async (req, res) => {
+    const { genre } = parseOrThrow(genreParamsSchema, req.params);
+    const { page } = parseOrThrow(listQuerySchema, req.query);
+    res.json(await this.service.listByGenre(genre, page));
   };
 
   /** GET /api/v1/movies/:imdbId */
