@@ -9,7 +9,7 @@
 import type { RequestHandler } from 'express';
 import { parseOrThrow } from '../../shared/http/validate.js';
 import type { MoviesService } from './movies.service.js';
-import { listQuerySchema } from './movies.schemas.js';
+import { imdbIdParamsSchema, listQuerySchema } from './movies.schemas.js';
 
 export class MoviesController {
   constructor(private readonly service: MoviesService) {}
@@ -18,5 +18,11 @@ export class MoviesController {
   list: RequestHandler = async (req, res) => {
     const { page } = parseOrThrow(listQuerySchema, req.query);
     res.json(await this.service.list(page));
+  };
+
+  /** GET /api/v1/movies/:imdbId */
+  getDetails: RequestHandler = async (req, res) => {
+    const { imdbId } = parseOrThrow(imdbIdParamsSchema, req.params);
+    res.json(await this.service.getDetails(imdbId));
   };
 }

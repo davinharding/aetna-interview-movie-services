@@ -11,16 +11,36 @@ import {
   type PageResult,
   type Paginated,
 } from '../../shared/http/pagination.js';
-import { toMovieSummary } from './movies.mapper.js';
+import { NotFoundError } from '../../shared/errors/app-error.js';
+import type { RatingsRepository } from '../ratings/index.js';
+import { toMovieDetails, toMovieSummary } from './movies.mapper.js';
 import type { MoviesRepository } from './movies.repository.js';
-import type { MovieSummary, MovieSummaryRow } from './movies.types.js';
+import type { MovieDetails, MovieSummary, MovieSummaryRow } from './movies.types.js';
 
 export class MoviesService {
-  constructor(private readonly movies: MoviesRepository) {}
+  constructor(
+    private readonly movies: MoviesRepository,
+    private readonly ratings: RatingsRepository,
+  ) {}
 
   /** Story: list all movies, 50 per page. */
   list(page: number): Promise<Paginated<MovieSummary>> {
     return this.paginate(page, (request) => this.movies.findAll(request));
+  }
+
+  /**
+   * Story: details for one movie, including its average rating from the ratings database.
+   * The two databases are composed here, in the service, rather than joined in SQL (spec D6).
+   * If the ratings lookup fails, the error propagates (500) instead of returning null: null would
+   * claim "no ratings" when the truth is "unknown" (spec FM-28).
+   */
+  async getDetails(imdbId: string): Promise<MovieDetails> {
+    const movie = await this.movies.findByImdbId(imdbId);
+    if (!movie) {
+      throw new NotFoundError('MOVIE_NOT_FOUND', `No movie found with IMDb id ${imdbId}.`);
+    }
+    const averageRating = await this.ratings.getAverageRating(movie.movieId);
+    return toMovieDetails(movie, imdbId, averageRating);
   }
 
   /**
