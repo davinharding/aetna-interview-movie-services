@@ -13,7 +13,7 @@ export function openReadOnlyDatabase(path: string, label: string): SqliteDatabas
   try {
     return new Database(path, { readonly: true, fileMustExist: true });
   } catch (error) {
-    throw new Error(`Could not open the ${label} database at "${path}". Check ${label.toUpperCase()}_DB_PATH.`, {
+    throw new Error(`Could not open the ${label} database at "${path}" (check ${label.toUpperCase()}_DB_PATH)`, {
       cause: error,
     });
   }
