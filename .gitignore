@@ -1,0 +1,18 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+
+# Local environment (commit .env.example, never .env)
+.env
+.env.*
+!.env.example
+
+# Personal interview prep: never published
+prep/
+
+# OS / editor
+.DS_Store
+*.log
+.vscode/
+.idea/
