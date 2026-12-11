@@ -1,0 +1,12 @@
+node_modules
+dist
+coverage
+tests
+docs
+postman
+prep
+.git
+.github
+.env
+.env.*
+*.log

@@ -1,0 +1,43 @@
+# Runs on every push to main and every pull request.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    name: Lint, typecheck, test, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build
+
+  docker:
+    name: Docker image builds and serves /health
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t movie-api .
+      - name: Smoke test the container
+        run: |
+          docker run -d --name movie-api -p 3000:3000 movie-api
+          for i in $(seq 1 20); do
+            curl -fsS http://localhost:3000/health && break
+            sleep 1
+          done
+          curl -fsS http://localhost:3000/health
+          curl -fsS "http://localhost:3000/api/v1/movies/tt0113101"
+      - name: Container logs
+        if: always()
+        run: docker logs movie-api
