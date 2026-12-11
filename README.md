@@ -10,7 +10,7 @@ The original exercise is in [docs/assignment.md](docs/assignment.md). The implem
 - Dependencies are wired in one composition root through constructor injection, so tests can swap in fakes for any layer.
 - Input is validated with Zod at the HTTP edge, and every error uses one consistent JSON shape.
 - Logs are structured JSON with a request id. `/health` reports on both databases, and shutdown is graceful.
-- 112 tests (Vitest + Supertest), including the failure modes. CI runs on every push. A Dockerfile is included.
+- 125 tests (Vitest + Supertest), including the failure modes. CI runs on every push. A Dockerfile is included.
 
 ---
 
@@ -253,11 +253,12 @@ The story asks for ratings from the ratings database, so the API joins on `movie
 npm test
 ```
 
-| Kind          | Where                                | What it proves                                                                                                                                                                                    |
-| ------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit          | `tests/unit/`                        | Pure functions (currency, list parsing, pagination math, the row mapper, config) and `MoviesService`, using in-memory fake repositories                                                           |
-| Integration   | `tests/integration/`                 | Every endpoint through the real Express app and the real databases, using Supertest (in-process HTTP, no server or port needed). Exact counts, sort order, page boundaries, every validation rule |
-| Failure modes | `tests/integration/failures.test.ts` | The app built with repositories and health checks that throw: a generic 500 with the request id and no leaked internals, and a 503 from `/health`                                                 |
+| Kind          | Where                                       | What it proves                                                                                                                                                                                    |
+| ------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit          | `tests/unit/`                               | Pure functions (currency, list parsing, pagination math, the row mapper, config) and `MoviesService`, using in-memory fake repositories                                                           |
+| Integration   | `tests/integration/`                        | Every endpoint through the real Express app and the real databases, using Supertest (in-process HTTP, no server or port needed). Exact counts, sort order, page boundaries, every validation rule |
+| Failure modes | `tests/integration/failures.test.ts`        | The app built with repositories and health checks that throw: a generic 500 with the request id, the full error in the logs, and a 503 from `/health`                                             |
+| Health probes | `tests/integration/repository-ping.test.ts` | Each repository's `ping()` fails when its database file is truncated to 0 bytes or overwritten while the app has it open, so `/health` returns 503                                                |
 
 Failure modes are reached through dependency injection rather than debug flags, so no test-only code ships in production. Each test names the spec item it covers (`UP-nn` for usage paths, `FM-nn` for failure modes).
 
