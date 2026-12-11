@@ -70,3 +70,18 @@ describe('MoviesService.getDetails', () => {
     expect(ratingsCalls).toBe(0);
   });
 });
+
+describe('MoviesService.listByYear', () => {
+  it('passes year and order through to the repository', async () => {
+    const calls: unknown[][] = [];
+    const movies = fakeMoviesRepository(undefined, {
+      findByYear: async (...args) => {
+        calls.push(args);
+        return { items: [], totalItems: 0 };
+      },
+    });
+    const service = new MoviesService(movies, fakeRatingsRepository());
+    await service.listByYear(1995, 'desc', 3);
+    expect(calls).toEqual([[1995, 'desc', { page: 3, limit: 50, offset: 100 }]]);
+  });
+});

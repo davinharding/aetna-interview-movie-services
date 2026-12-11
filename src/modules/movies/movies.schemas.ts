@@ -11,6 +11,32 @@ import { pageSchema } from '../../shared/http/pagination.js';
 /** ?page= for GET /movies. */
 export const listQuerySchema = z.object({ page: pageSchema });
 
+const YEAR_MESSAGE = 'year must be a 4-digit year between 1800 and 2100';
+
+/**
+ * :year for GET /movies/year/:year. Exactly 4 digits, so "95", "19955" and "1995.0" are rejected.
+ * The earliest release in the data is 1874; a valid year with no movies returns an empty page.
+ */
+export const yearParamsSchema = z.object({
+  year: z
+    .string()
+    .regex(/^\d{4}$/, { error: YEAR_MESSAGE })
+    .transform(Number)
+    .refine((year) => year >= 1800 && year <= 2100, { error: YEAR_MESSAGE }),
+});
+
+const ORDER_MESSAGE = 'order must be "asc" or "desc"';
+
+/** ?page=&order= for GET /movies/year/:year. order is case-insensitive and defaults to "asc" (FM-07). */
+export const yearQuerySchema = z.object({
+  page: pageSchema,
+  order: z
+    .string({ error: ORDER_MESSAGE })
+    .toLowerCase()
+    .pipe(z.enum(['asc', 'desc'], { error: ORDER_MESSAGE }))
+    .default('asc'),
+});
+
 /**
  * :imdbId for GET /movies/:imdbId. Every IMDb id in the data is "tt" + 7 digits; 8 digits are
  * allowed for newer titles. Rejecting bad ids here saves a pointless DB lookup (FM-11), and means

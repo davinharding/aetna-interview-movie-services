@@ -9,7 +9,12 @@
 import type { RequestHandler } from 'express';
 import { parseOrThrow } from '../../shared/http/validate.js';
 import type { MoviesService } from './movies.service.js';
-import { imdbIdParamsSchema, listQuerySchema } from './movies.schemas.js';
+import {
+  imdbIdParamsSchema,
+  listQuerySchema,
+  yearParamsSchema,
+  yearQuerySchema,
+} from './movies.schemas.js';
 
 export class MoviesController {
   constructor(private readonly service: MoviesService) {}
@@ -18,6 +23,13 @@ export class MoviesController {
   list: RequestHandler = async (req, res) => {
     const { page } = parseOrThrow(listQuerySchema, req.query);
     res.json(await this.service.list(page));
+  };
+
+  /** GET /api/v1/movies/year/:year?page=&order=asc|desc */
+  listByYear: RequestHandler = async (req, res) => {
+    const { year } = parseOrThrow(yearParamsSchema, req.params);
+    const { page, order } = parseOrThrow(yearQuerySchema, req.query);
+    res.json(await this.service.listByYear(year, order, page));
   };
 
   /** GET /api/v1/movies/:imdbId */

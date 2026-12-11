@@ -15,7 +15,7 @@ import { NotFoundError } from '../../shared/errors/app-error.js';
 import type { RatingsRepository } from '../ratings/index.js';
 import { toMovieDetails, toMovieSummary } from './movies.mapper.js';
 import type { MoviesRepository } from './movies.repository.js';
-import type { MovieDetails, MovieSummary, MovieSummaryRow } from './movies.types.js';
+import type { MovieDetails, MovieSummary, MovieSummaryRow, SortOrder } from './movies.types.js';
 
 export class MoviesService {
   constructor(
@@ -26,6 +26,11 @@ export class MoviesService {
   /** Story: list all movies, 50 per page. */
   list(page: number): Promise<Paginated<MovieSummary>> {
     return this.paginate(page, (request) => this.movies.findAll(request));
+  }
+
+  /** Story: movies from one year, in chronological order (or reverse with order = 'desc'). */
+  listByYear(year: number, order: SortOrder, page: number): Promise<Paginated<MovieSummary>> {
+    return this.paginate(page, (request) => this.movies.findByYear(year, order, request));
   }
 
   /**

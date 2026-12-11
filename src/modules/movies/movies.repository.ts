@@ -10,11 +10,18 @@
  */
 import type { SqliteDatabase } from '../../shared/db/sqlite.js';
 import type { PageRequest, PageResult } from '../../shared/http/pagination.js';
-import type { MovieDetailsRow, MovieSummaryRow } from './movies.types.js';
+import type { MovieDetailsRow, MovieSummaryRow, SortOrder } from './movies.types.js';
 
 export interface MoviesRepository {
   /** All movies, ordered by movieId so pages are stable. */
   findAll(page: PageRequest): Promise<PageResult<MovieSummaryRow>>;
+
+  /** Movies released in `year`, ordered by release date (then movieId) in the given direction. */
+  findByYear(
+    year: number,
+    order: SortOrder,
+    page: PageRequest,
+  ): Promise<PageResult<MovieSummaryRow>>;
 
   /** One movie by IMDb id, or undefined if there is none. */
   findByImdbId(imdbId: string): Promise<MovieDetailsRow | undefined>;
@@ -30,6 +37,9 @@ interface CountRow {
 export class SqliteMoviesRepository implements MoviesRepository {
   private readonly listAll;
   private readonly countAll;
+  private readonly listByYearAsc;
+  private readonly listByYearDesc;
+  private readonly countByYear;
   private readonly byImdbId;
 
   constructor(db: SqliteDatabase) {
@@ -37,6 +47,24 @@ export class SqliteMoviesRepository implements MoviesRepository {
       `SELECT ${SUMMARY_COLUMNS} FROM movies ORDER BY movieId LIMIT ? OFFSET ?`,
     );
     this.countAll = db.prepare<[], CountRow>('SELECT COUNT(*) AS total FROM movies');
+
+    // Year filter as a date range rather than substr(releaseDate, 1, 4) = ?: same result, but a
+    // range can use an index on releaseDate if one is ever added. ISO dates sort correctly as text,
+    // and blank release dates ('') sort before every real date, so they never match (spec D14).
+    const inYear = 'WHERE releaseDate >= ? AND releaseDate < ?';
+    // SQL can bind values but not keywords, so ASC/DESC cannot be a `?` parameter. Instead there is
+    // one statement per direction, and the service passes a validated 'asc' | 'desc' (FM-13).
+    // movieId breaks ties between movies released on the same day, keeping pages stable (D16).
+    this.listByYearAsc = db.prepare<[string, string, number, number], MovieSummaryRow>(
+      `SELECT ${SUMMARY_COLUMNS} FROM movies ${inYear} ORDER BY releaseDate ASC, movieId ASC LIMIT ? OFFSET ?`,
+    );
+    this.listByYearDesc = db.prepare<[string, string, number, number], MovieSummaryRow>(
+      `SELECT ${SUMMARY_COLUMNS} FROM movies ${inYear} ORDER BY releaseDate DESC, movieId DESC LIMIT ? OFFSET ?`,
+    );
+    this.countByYear = db.prepare<[string, string], CountRow>(
+      `SELECT COUNT(*) AS total FROM movies ${inYear}`,
+    );
+
     this.byImdbId = db.prepare<[string], MovieDetailsRow>(
       `SELECT ${DETAILS_COLUMNS} FROM movies WHERE imdbId = ? LIMIT 1`,
     );
@@ -46,6 +74,20 @@ export class SqliteMoviesRepository implements MoviesRepository {
     return {
       items: this.listAll.all(limit, offset),
       totalItems: this.countAll.get()?.total ?? 0,
+    };
+  }
+
+  async findByYear(
+    year: number,
+    order: SortOrder,
+    { limit, offset }: PageRequest,
+  ): Promise<PageResult<MovieSummaryRow>> {
+    const from = `${year}-01-01`;
+    const to = `${year + 1}-01-01`;
+    const list = order === 'desc' ? this.listByYearDesc : this.listByYearAsc;
+    return {
+      items: list.all(from, to, limit, offset),
+      totalItems: this.countByYear.get(from, to)?.total ?? 0,
     };
   }
 
