@@ -1,16 +1,9 @@
 /** App-wide behavior: health, request ids, 404s, security headers (spec UP-13, UP-14, FM-15, FM-30..34). */
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { buildRealApp } from '../helpers/test-app.js';
+import { describe, expect, it } from 'vitest';
+import { useRealApp } from '../helpers/test-app.js';
 
-let ctx: ReturnType<typeof buildRealApp>;
-
-beforeAll(() => {
-  ctx = buildRealApp();
-});
-afterAll(() => {
-  ctx.close();
-});
+const ctx = useRealApp();
 
 describe('GET /health', () => {
   it('reports ok when both databases are readable (UP-13)', async () => {

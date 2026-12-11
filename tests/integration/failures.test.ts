@@ -4,6 +4,7 @@
  * the app with fakes that fail, instead of needing debug flags in production code
  * (spec FM-26, FM-27, FM-28).
  */
+import { pino } from 'pino';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
@@ -41,11 +42,27 @@ describe('a repository throws during a request (FM-26)', () => {
     });
   });
 
-  it('does not leak the error message, SQL or file paths', async () => {
-    const res = await request(app).get('/api/v1/movies');
-    expect(res.text).not.toContain('SQLITE');
-    expect(res.text).not.toContain('/var/data');
-    expect(res.text).not.toContain('at ');
+  it('logs the full error with the request id, so support can find what the client was not told', async () => {
+    const lines: string[] = [];
+    const logger = pino({ level: 'info' }, { write: (line: string) => lines.push(line) });
+    const logged = createApp({
+      logger,
+      moviesService: new MoviesService(failingMovies, fakeRatingsRepository()),
+      healthChecks: [healthy],
+    });
+
+    await request(logged).get('/api/v1/movies').set('X-Request-Id', 'incident-43');
+
+    type LogLine = {
+      level: number;
+      req?: { id: string };
+      err?: { message: string; stack: string };
+    };
+    const entry = lines
+      .map((line) => JSON.parse(line) as LogLine)
+      .find((line) => line.err?.message === SECRET_DETAIL);
+    expect(entry).toMatchObject({ level: 50, req: { id: 'incident-43' } });
+    expect(entry?.err?.stack).toContain(SECRET_DETAIL);
   });
 });
 

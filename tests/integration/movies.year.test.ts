@@ -1,16 +1,9 @@
 /** GET /api/v1/movies/year/:year — story "Movies By Year" (spec UP-08..10, FM-05..07). */
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { buildRealApp } from '../helpers/test-app.js';
+import { describe, expect, it } from 'vitest';
+import { SUMMARY_KEYS, useRealApp } from '../helpers/test-app.js';
 
-let ctx: ReturnType<typeof buildRealApp>;
-
-beforeAll(() => {
-  ctx = buildRealApp();
-});
-afterAll(() => {
-  ctx.close();
-});
+const ctx = useRealApp();
 
 const dates = (body: { data: { releaseDate: string }[] }) => body.data.map((m) => m.releaseDate);
 const isSorted = (values: string[], direction: 'asc' | 'desc') =>
@@ -27,9 +20,7 @@ describe('GET /api/v1/movies/year/:year', () => {
     expect(res.body.data).toHaveLength(50);
     expect(dates(res.body).every((d) => d.startsWith('1995-'))).toBe(true);
     expect(isSorted(dates(res.body), 'asc')).toBe(true);
-    expect(Object.keys(res.body.data[0]).sort()).toEqual(
-      ['budget', 'genres', 'imdbId', 'releaseDate', 'title'].sort(),
-    );
+    expect(Object.keys(res.body.data[0]).sort()).toEqual(SUMMARY_KEYS);
   });
 
   it('sorts newest first with order=desc (UP-09)', async () => {

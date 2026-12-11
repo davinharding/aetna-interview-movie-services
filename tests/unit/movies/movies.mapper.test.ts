@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { blankToNull, toMovieSummary } from '../../../src/modules/movies/movies.mapper.js';
+import {
+  blankToNull,
+  roundRating,
+  toMovieSummary,
+  toRuntime,
+} from '../../../src/modules/movies/movies.mapper.js';
 import type { MovieSummaryRow } from '../../../src/modules/movies/movies.types.js';
 
 const row: MovieSummaryRow = {
@@ -38,5 +43,28 @@ describe('toMovieSummary', () => {
     expect(summary.imdbId).toBeNull();
     expect(summary.releaseDate).toBeNull();
     expect(summary.genres).toEqual([]);
+  });
+});
+
+// FM-17: 257 runtimes are stored as '' (text); Number('') would wrongly give 0 minutes.
+describe('toRuntime', () => {
+  it.each([
+    [98, 98],
+    ['', null],
+    [null, null],
+  ])('%j -> %j', (input, expected) => {
+    expect(toRuntime(input)).toBe(expected);
+  });
+});
+
+// FM-23: no ratings stays null instead of becoming 0.
+describe('roundRating', () => {
+  it.each([
+    [3.178571, 3.18],
+    [4.4871, 4.49],
+    [5, 5],
+    [null, null],
+  ])('%j -> %j', (input, expected) => {
+    expect(roundRating(input)).toBe(expected);
   });
 });

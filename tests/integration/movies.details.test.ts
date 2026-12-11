@@ -1,16 +1,9 @@
 /** GET /api/v1/movies/:imdbId — story "Movie Details" (spec UP-05..07, FM-11, FM-12, FM-14, FM-20). */
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { buildRealApp } from '../helpers/test-app.js';
+import { describe, expect, it } from 'vitest';
+import { useRealApp } from '../helpers/test-app.js';
 
-let ctx: ReturnType<typeof buildRealApp>;
-
-beforeAll(() => {
-  ctx = buildRealApp();
-});
-afterAll(() => {
-  ctx.close();
-});
+const ctx = useRealApp();
 
 describe('GET /api/v1/movies/:imdbId', () => {
   it('returns every field the story lists (UP-05)', async () => {

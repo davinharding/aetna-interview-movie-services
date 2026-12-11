@@ -1,16 +1,9 @@
 /** GET /api/v1/movies/genre/:genre — story "Movies By Genre" (spec UP-11, UP-12, FM-08..10, FM-13). */
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { buildRealApp } from '../helpers/test-app.js';
+import { describe, expect, it } from 'vitest';
+import { SUMMARY_KEYS, useRealApp } from '../helpers/test-app.js';
 
-let ctx: ReturnType<typeof buildRealApp>;
-
-beforeAll(() => {
-  ctx = buildRealApp();
-});
-afterAll(() => {
-  ctx.close();
-});
+const ctx = useRealApp();
 
 describe('GET /api/v1/movies/genre/:genre', () => {
   it('lists movies in the genre, 50 per page (UP-11)', async () => {
@@ -25,9 +18,7 @@ describe('GET /api/v1/movies/genre/:genre', () => {
     });
     expect(res.body.data).toHaveLength(50);
     expect(res.body.data.every((m: { genres: string[] }) => m.genres.includes('Drama'))).toBe(true);
-    expect(Object.keys(res.body.data[0]).sort()).toEqual(
-      ['budget', 'genres', 'imdbId', 'releaseDate', 'title'].sort(),
-    );
+    expect(Object.keys(res.body.data[0]).sort()).toEqual(SUMMARY_KEYS);
   });
 
   it('matches multi-word genres case-insensitively (UP-12, FM-09)', async () => {

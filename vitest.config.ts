@@ -5,7 +5,5 @@ export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
     environment: 'node',
-    // Keep test output clean: the app's logger reads LOG_LEVEL from the environment.
-    env: { NODE_ENV: 'test', LOG_LEVEL: 'silent' },
   },
 });

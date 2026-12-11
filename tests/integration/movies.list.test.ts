@@ -1,17 +1,9 @@
 /** GET /api/v1/movies — story "List All Movies" (spec UP-01..04, FM-01, FM-02). */
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { buildRealApp } from '../helpers/test-app.js';
+import { describe, expect, it } from 'vitest';
+import { SUMMARY_KEYS, useRealApp } from '../helpers/test-app.js';
 
-type App = ReturnType<typeof buildRealApp>;
-let ctx: App;
-
-beforeAll(() => {
-  ctx = buildRealApp();
-});
-afterAll(() => {
-  ctx.close();
-});
+const ctx = useRealApp();
 
 describe('GET /api/v1/movies', () => {
   it('returns the first 50 movies with totals (UP-01)', async () => {
@@ -27,9 +19,7 @@ describe('GET /api/v1/movies', () => {
     });
     expect(res.body.data).toHaveLength(50);
     // Exactly the columns the story asks for: imdb id, title, genres, release date, budget.
-    expect(Object.keys(res.body.data[0]).sort()).toEqual(
-      ['budget', 'genres', 'imdbId', 'releaseDate', 'title'].sort(),
-    );
+    expect(Object.keys(res.body.data[0]).sort()).toEqual(SUMMARY_KEYS);
   });
 
   it('shows budget in dollars and genres as names', async () => {
