@@ -64,7 +64,7 @@ Locked. The builder does not reopen these; the reviewer (Davin) can overturn any
 ### 5.1 File layout
 
 ```
-movie-services/
+aetna-interview-movie-services/
 ├─ db/                          # provided SQLite files (committed, opened read-only)
 ├─ docs/
 │  ├─ specs/movie-api.md        # this spec
