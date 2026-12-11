@@ -1,6 +1,6 @@
 /** SqliteRatingsRepository against the real ratings DB. */
 import { afterAll, describe, expect, it } from 'vitest';
-import { SqliteRatingsRepository } from '../../src/modules/ratings/index.js';
+import { SqliteRatingsRepository } from '../../src/modules/ratings/ratings.repository.js';
 import { openReadOnlyDatabase } from '../../src/shared/db/sqlite.js';
 
 const db = openReadOnlyDatabase('./db/ratings.db', 'ratings');

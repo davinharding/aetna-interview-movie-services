@@ -4,7 +4,7 @@
  */
 import type { MoviesRepository } from '../../src/modules/movies/movies.repository.js';
 import type { MovieDetailsRow } from '../../src/modules/movies/movies.types.js';
-import type { RatingsRepository } from '../../src/modules/ratings/index.js';
+import type { RatingsRepository } from '../../src/modules/ratings/ratings.repository.js';
 
 export const fourRoomsRow: MovieDetailsRow = {
   movieId: 5,

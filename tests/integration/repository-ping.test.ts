@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SqliteMoviesRepository } from '../../src/modules/movies/movies.repository.js';
-import { SqliteRatingsRepository } from '../../src/modules/ratings/index.js';
+import { SqliteRatingsRepository } from '../../src/modules/ratings/ratings.repository.js';
 import { openReadOnlyDatabase, type SqliteDatabase } from '../../src/shared/db/sqlite.js';
 
 let dir: string;

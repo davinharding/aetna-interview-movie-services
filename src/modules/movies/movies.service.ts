@@ -12,7 +12,7 @@ import {
   type Paginated,
 } from '../../shared/http/pagination.js';
 import { NotFoundError } from '../../shared/errors/app-error.js';
-import type { RatingsRepository } from '../ratings/index.js';
+import type { RatingsRepository } from '../ratings/ratings.repository.js';
 import { toMovieDetails, toMovieSummary } from './movies.mapper.js';
 import type { MoviesRepository } from './movies.repository.js';
 import type { MovieDetails, MovieSummary, MovieSummaryRow, SortOrder } from './movies.types.js';

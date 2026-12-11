@@ -96,8 +96,7 @@ movie-services/
 │     │  ├─ movies.controller.ts# HTTP ↔ service: validate, call, send JSON
 │     │  └─ movies.routes.ts    # createMoviesRouter(controller): the URL table
 │     ├─ ratings/
-│     │  ├─ ratings.repository.ts # RatingsRepository interface + SqliteRatingsRepository
-│     │  └─ index.ts            # the ratings module's public surface (only the interface is imported by movies)
+│     │  └─ ratings.repository.ts # RatingsRepository interface (all movies depends on) + SqliteRatingsRepository
 │     └─ health/
 │        └─ health.routes.ts    # GET /health: runs each repository's ping()
 ├─ tests/
@@ -151,7 +150,7 @@ export interface MoviesRepository {
   ping(): Promise<void>; // reads the movies table; used by /health
 }
 
-// modules/ratings/ratings.repository.ts (exported through modules/ratings/index.ts)
+// modules/ratings/ratings.repository.ts
 export interface RatingsRepository {
   /** Mean rating for a movie, or null when it has no ratings. */
   getAverageRating(movieId: number): Promise<number | null>;

@@ -13,7 +13,7 @@ import type { AppConfig } from './config/env.js';
 import type { HealthCheck } from './modules/health/health.routes.js';
 import { SqliteMoviesRepository } from './modules/movies/movies.repository.js';
 import { MoviesService } from './modules/movies/movies.service.js';
-import { SqliteRatingsRepository } from './modules/ratings/index.js';
+import { SqliteRatingsRepository } from './modules/ratings/ratings.repository.js';
 import { openReadOnlyDatabase } from './shared/db/sqlite.js';
 
 export interface Container {

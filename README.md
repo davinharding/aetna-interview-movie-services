@@ -181,7 +181,7 @@ src/
 │  └─ format/              currency and TMDB-list formatting
 └─ modules/
    ├─ movies/              types · repository · mapper · service · schemas · controller · routes
-   ├─ ratings/             repository + index.ts (the module's public interface)
+   ├─ ratings/             repository: the RatingsRepository interface and its SQLite implementation
    └─ health/              /health and its checks
 ```
 
