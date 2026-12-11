@@ -283,9 +283,9 @@ Failure modes are reached through dependency injection rather than debug flags, 
 
 ## How I used AI
 
-I used Claude Code as a pair programmer, in this order:
+I used Claude Code throughout, as a pair programmer that I directed and reviewed:
 
-1. I profiled both databases by hand with `sqlite3`. That's where the data notes above came from, including the ratings id mismatch.
-2. I wrote a spec ([docs/specs/movie-api.md](docs/specs/movie-api.md)) before any code. It lists every usage path and failure mode, and how each is handled. I reviewed it and changed decisions (for example, the test runner) before implementation started.
-3. The code was built story by story in small commits, and each commit had to pass lint, typecheck, format check, and the full test suite.
-4. The tests come from the spec's failure-mode table, so the AI's output was checked against requirements written before the code existed. I reviewed each change, and the fixture values in the tests were confirmed against the real data.
+1. **Data first.** Before any design, I had it profile both databases with `sqlite3` queries. The data notes above come from that work, and I checked the findings that shaped the design, including the ratings id mismatch.
+2. **Spec before code.** It drafted [docs/specs/movie-api.md](docs/specs/movie-api.md), which lists every usage path and failure mode and how each is handled. I reviewed it and changed decisions (for example, the test runner) before implementation started.
+3. **Small, gated commits.** The code was built story by story, and every commit had to pass lint, typecheck, format check and the full test suite (`npm run check`).
+4. **Tests as the check on the AI.** The tests come from the spec's failure-mode table and use values confirmed against the real data. They caught one wrong assumption (that _Four Rooms_ had no ratings), which is fixed in the commit history.
