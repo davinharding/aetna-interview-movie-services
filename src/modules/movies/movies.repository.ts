@@ -28,6 +28,9 @@ export interface MoviesRepository {
 
   /** One movie by IMDb id, or undefined if there is none. */
   findByImdbId(imdbId: string): Promise<MovieDetailsRow | undefined>;
+
+  /** Resolves if the movies table can be read; throws if not. Used by GET /health (FM-27). */
+  ping(): Promise<void>;
 }
 
 const SUMMARY_COLUMNS = 'imdbId, title, genres, releaseDate, budget';
@@ -46,6 +49,7 @@ export class SqliteMoviesRepository implements MoviesRepository {
   private readonly listByGenre;
   private readonly countByGenre;
   private readonly byImdbId;
+  private readonly probe;
 
   constructor(db: SqliteDatabase) {
     this.listAll = db.prepare<[number, number], MovieSummaryRow>(
@@ -87,6 +91,10 @@ export class SqliteMoviesRepository implements MoviesRepository {
     this.byImdbId = db.prepare<[string], MovieDetailsRow>(
       `SELECT ${DETAILS_COLUMNS} FROM movies WHERE imdbId = ? LIMIT 1`,
     );
+
+    // Reads the movies table itself, not sqlite_master: a file truncated to 0 bytes is a valid,
+    // empty database, so only a read of the real table notices that the data is gone.
+    this.probe = db.prepare('SELECT 1 FROM movies LIMIT 1');
   }
 
   async findAll({ limit, offset }: PageRequest): Promise<PageResult<MovieSummaryRow>> {
@@ -122,5 +130,9 @@ export class SqliteMoviesRepository implements MoviesRepository {
 
   async findByImdbId(imdbId: string): Promise<MovieDetailsRow | undefined> {
     return this.byImdbId.get(imdbId);
+  }
+
+  async ping(): Promise<void> {
+    this.probe.get();
   }
 }

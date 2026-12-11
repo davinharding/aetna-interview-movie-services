@@ -1,15 +1,16 @@
 /**
- * Composition root: the one place that creates concrete classes and wires them together.
+ * Composition root: the one place that opens resources and creates the data and domain objects
+ * (repositories, services, health checks). createApp() then builds the HTTP layer around them.
  *
  *   SQLite files -> repositories -> services
  *   (movies.db -> movies repository ┐
  *    ratings.db -> ratings repository ┴-> MoviesService)
  *
- * Everything else receives its dependencies through constructors and never builds them itself.
+ * Below this file, classes receive their dependencies through constructors and never build them.
  * To swap an implementation (e.g. ratings over HTTP instead of SQLite), change it here only.
  */
 import type { AppConfig } from './config/env.js';
-import { sqliteHealthCheck, type HealthCheck } from './modules/health/health.routes.js';
+import type { HealthCheck } from './modules/health/health.routes.js';
 import { SqliteMoviesRepository } from './modules/movies/movies.repository.js';
 import { MoviesService } from './modules/movies/movies.service.js';
 import { SqliteRatingsRepository } from './modules/ratings/index.js';
@@ -26,14 +27,16 @@ export function buildContainer(config: AppConfig): Container {
   const moviesDb = openReadOnlyDatabase(config.moviesDbPath, 'movies');
   const ratingsDb = openReadOnlyDatabase(config.ratingsDbPath, 'ratings');
 
-  const moviesService = new MoviesService(
-    new SqliteMoviesRepository(moviesDb),
-    new SqliteRatingsRepository(ratingsDb),
-  );
+  const moviesRepository = new SqliteMoviesRepository(moviesDb);
+  const ratingsRepository = new SqliteRatingsRepository(ratingsDb);
 
   return {
-    moviesService,
-    healthChecks: [sqliteHealthCheck('movies', moviesDb), sqliteHealthCheck('ratings', ratingsDb)],
+    moviesService: new MoviesService(moviesRepository, ratingsRepository),
+    // /health asks each repository whether it can still read its own table (FM-27).
+    healthChecks: [
+      { name: 'movies', check: () => moviesRepository.ping() },
+      { name: 'ratings', check: () => ratingsRepository.ping() },
+    ],
     close: () => {
       moviesDb.close();
       ratingsDb.close();

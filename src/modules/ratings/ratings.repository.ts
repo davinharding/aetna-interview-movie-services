@@ -16,10 +16,14 @@ import type { SqliteDatabase } from '../../shared/db/sqlite.js';
 export interface RatingsRepository {
   /** Mean rating (0.5 to 5.0 scale) for a movie, or null when it has no ratings. */
   getAverageRating(movieId: number): Promise<number | null>;
+
+  /** Resolves if the ratings table can be read; throws if not. Used by GET /health (FM-27). */
+  ping(): Promise<void>;
 }
 
 export class SqliteRatingsRepository implements RatingsRepository {
   private readonly averageForMovie;
+  private readonly probe;
 
   constructor(db: SqliteDatabase) {
     // AVG over zero rows returns NULL, which is how "no ratings" is detected.
@@ -27,9 +31,15 @@ export class SqliteRatingsRepository implements RatingsRepository {
     this.averageForMovie = db.prepare<[number], { average: number | null }>(
       'SELECT AVG(rating) AS average FROM ratings WHERE movieId = ?',
     );
+    // Reads the ratings table itself: see SqliteMoviesRepository for why not sqlite_master.
+    this.probe = db.prepare('SELECT 1 FROM ratings LIMIT 1');
   }
 
   async getAverageRating(movieId: number): Promise<number | null> {
     return this.averageForMovie.get(movieId)?.average ?? null;
+  }
+
+  async ping(): Promise<void> {
+    this.probe.get();
   }
 }

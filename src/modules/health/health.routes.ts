@@ -11,46 +11,41 @@
  * change when the API version does.
  */
 import { Router } from 'express';
-import type { SqliteDatabase } from '../../shared/db/sqlite.js';
 
+/**
+ * One dependency /health reports on. The composition root (src/container.ts) builds these from the
+ * repositories' ping() methods, so this file knows nothing about SQLite or table names.
+ */
 export interface HealthCheck {
   name: string;
   /** Resolves when the dependency is usable; throws or rejects when it is not. */
-  check(): Promise<void>;
+  check: () => Promise<void>;
 }
 
-/** A check that proves a SQLite file is still readable, by reading its schema table. */
-export function sqliteHealthCheck(name: string, db: SqliteDatabase): HealthCheck {
-  // `SELECT 1` alone would not touch the file; reading sqlite_master does.
-  const probe = db.prepare('SELECT 1 FROM sqlite_master LIMIT 1');
-  return {
-    name,
-    check: async () => {
-      probe.get();
-    },
-  };
-}
+type CheckStatus = 'ok' | 'failed';
 
 export function createHealthRouter(checks: HealthCheck[]): Router {
   const router = Router();
 
   router.get('/', async (req, res) => {
-    const results = await Promise.allSettled(checks.map((c) => c.check()));
+    // Every check runs, in parallel, so the response names each failing dependency, not just the first.
+    const entries = await Promise.all(
+      checks.map(async ({ name, check }): Promise<[string, CheckStatus]> => {
+        try {
+          await check();
+          return [name, 'ok'];
+        } catch (err) {
+          req.log.error({ err, check: name }, 'Health check failed');
+          return [name, 'failed'];
+        }
+      }),
+    );
 
-    const status: Record<string, 'ok' | 'failed'> = {};
-    results.forEach((result, i) => {
-      const name = checks[i]!.name;
-      status[name] = result.status === 'fulfilled' ? 'ok' : 'failed';
-      if (result.status === 'rejected') {
-        req.log.error({ err: result.reason, check: name }, 'Health check failed');
-      }
-    });
-
-    const healthy = results.every((r) => r.status === 'fulfilled');
+    const healthy = entries.every(([, status]) => status === 'ok');
     res
       .status(healthy ? 200 : 503)
       .set('Cache-Control', 'no-store')
-      .json({ status: healthy ? 'ok' : 'unavailable', checks: status });
+      .json({ status: healthy ? 'ok' : 'unavailable', checks: Object.fromEntries(entries) });
   });
 
   return router;

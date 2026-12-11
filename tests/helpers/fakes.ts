@@ -29,6 +29,7 @@ export function fakeMoviesRepository(
     findByYear: async () => ({ items: rows, totalItems: rows.length }),
     findByGenre: async () => ({ items: rows, totalItems: rows.length }),
     findByImdbId: async (imdbId) => rows.find((row) => row.imdbId === imdbId),
+    ping: async () => {},
     ...overrides,
   };
 }
@@ -40,6 +41,7 @@ export function fakeRatingsRepository(
 ): RatingsRepository {
   return {
     getAverageRating: async (movieId) => averages[movieId] ?? null,
+    ping: async () => {},
     ...overrides,
   };
 }
