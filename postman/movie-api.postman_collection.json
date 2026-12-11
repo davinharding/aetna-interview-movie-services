@@ -1,0 +1,377 @@
+{
+  "info": {
+    "name": "Movie API",
+    "description": "Every endpoint of the Movie API take-home. Set baseUrl (default http://localhost:3000) and run the collection: each request checks its expected status.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Stories",
+      "item": [
+        {
+          "name": "List all movies (page 1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('50 movies', () => pm.expect(pm.response.json().data).to.have.length(50));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/movies",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "movies"]
+            },
+            "description": "Story 1. 50 movies per page with imdbId, title, genres, releaseDate, budget."
+          }
+        },
+        {
+          "name": "List all movies (page 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('page 2', () => pm.expect(pm.response.json().pagination.page).to.eql(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/movies?page=2",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "movies"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "2"
+                }
+              ]
+            },
+            "description": "Story 1, second page."
+          }
+        },
+        {
+          "name": "Movie details",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('budget in dollars', () => pm.expect(pm.response.json().budget).to.eql('$4,000,000'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/movies/tt0113101",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "movies", "tt0113101"]
+            },
+            "description": "Story 2. Four Rooms, with its average rating from the ratings DB."
+          }
+        },
+        {
+          "name": "Movie details (no ratings)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('averageRating null', () => pm.expect(pm.response.json().averageRating).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/movies/tt0105695",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "movies", "tt0105695"]
+            },
+            "description": "Unforgiven has no rows in the ratings DB, so averageRating is null."
+          }
+        },
+        {
+          "name": "Movies by year (ascending)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status is 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/movies/year/1995",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "movies", "year", "1995"]
+            },
+            "description": "Story 3. Chronological order by default."
+          }
+        },
+        {
+          "name": "Movies by year (descending)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('newest first', () => pm.expect(pm.response.json().data[0].releaseDate).to.eql('1995-12-29'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/movies/year/1995?order=desc",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "movies", "year", "1995"],
+              "query": [
+                {
+                  "key": "order",
+                  "value": "desc"
+                }
+              ]
+            },
+            "description": "Story 3. Newest first."
+          }
+        },
+        {
+          "name": "Movies by genre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('all Drama', () => pm.response.json().data.forEach((m) => pm.expect(m.genres).to.include('Drama')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/movies/genre/Drama",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "movies", "genre", "Drama"]
+            },
+            "description": "Story 4. Exact genre name, case-insensitive."
+          }
+        },
+        {
+          "name": "Movies by genre (multi-word, lower case)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status is 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/movies/genre/science%20fiction",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "movies", "genre", "science%20fiction"]
+            },
+            "description": "Story 4. Matches \"Science Fiction\"."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Errors",
+      "item": [
+        {
+          "name": "Invalid page (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status is 400', () => pm.response.to.have.status(400));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/movies?page=0",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "movies"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "page must be a whole number of 1 or more."
+          }
+        },
+        {
+          "name": "Invalid year (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status is 400', () => pm.response.to.have.status(400));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/movies/year/95",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "movies", "year", "95"]
+            },
+            "description": "year must be 4 digits."
+          }
+        },
+        {
+          "name": "Malformed IMDb id (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status is 400', () => pm.response.to.have.status(400));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/movies/abc",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "movies", "abc"]
+            },
+            "description": "IMDb ids look like tt0113101."
+          }
+        },
+        {
+          "name": "Unknown movie (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status is 404', () => pm.response.to.have.status(404));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/movies/tt9999999",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "movies", "tt9999999"]
+            },
+            "description": "Well-formed id that does not exist."
+          }
+        },
+        {
+          "name": "Unknown genre (empty page, 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('empty', () => pm.expect(pm.response.json().data).to.have.length(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/movies/genre/Nope",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "movies", "genre", "Nope"]
+            },
+            "description": "A filter that matches nothing is an empty page, not an error."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Operations",
+      "item": [
+        {
+          "name": "Health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status is 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            },
+            "description": "Reads both databases. 503 if either is unreadable."
+          }
+        }
+      ]
+    }
+  ]
+}

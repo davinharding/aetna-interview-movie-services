@@ -2,4 +2,4 @@ dist/
 coverage/
 db/
 package-lock.json
-README.md
+docs/assignment.md
