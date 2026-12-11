@@ -38,6 +38,8 @@ export function createLogger(config: Pick<AppConfig, 'logLevel' | 'nodeEnv'>): L
 export function createHttpLogger(logger: Logger) {
   return pinoHttp({
     logger,
+    // Load balancers poll /health every few seconds; logging each poll would bury real traffic.
+    autoLogging: { ignore: (req) => req.url === '/health' },
     genReqId: (req, res) => {
       const id = resolveRequestId(req.headers[REQUEST_ID_HEADER.toLowerCase()]);
       res.setHeader(REQUEST_ID_HEADER, id);

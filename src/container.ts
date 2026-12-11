@@ -9,6 +9,7 @@
  * To swap an implementation (e.g. ratings over HTTP instead of SQLite), change it here only.
  */
 import type { AppConfig } from './config/env.js';
+import { sqliteHealthCheck, type HealthCheck } from './modules/health/health.routes.js';
 import { SqliteMoviesRepository } from './modules/movies/movies.repository.js';
 import { MoviesService } from './modules/movies/movies.service.js';
 import { SqliteRatingsRepository } from './modules/ratings/index.js';
@@ -16,6 +17,7 @@ import { openReadOnlyDatabase } from './shared/db/sqlite.js';
 
 export interface Container {
   moviesService: MoviesService;
+  healthChecks: HealthCheck[];
   /** Releases the database handles. Called on shutdown. */
   close(): void;
 }
@@ -31,6 +33,7 @@ export function buildContainer(config: AppConfig): Container {
 
   return {
     moviesService,
+    healthChecks: [sqliteHealthCheck('movies', moviesDb), sqliteHealthCheck('ratings', ratingsDb)],
     close: () => {
       moviesDb.close();
       ratingsDb.close();

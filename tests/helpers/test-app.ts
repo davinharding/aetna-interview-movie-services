@@ -11,6 +11,10 @@ export const silentLogger = pino({ level: 'silent' });
 
 export function buildRealApp() {
   const container = buildContainer(loadConfig({ NODE_ENV: 'test', LOG_LEVEL: 'silent' }));
-  const app = createApp({ logger: silentLogger, moviesService: container.moviesService });
+  const app = createApp({
+    logger: silentLogger,
+    moviesService: container.moviesService,
+    healthChecks: container.healthChecks,
+  });
   return { app, close: () => container.close() };
 }
