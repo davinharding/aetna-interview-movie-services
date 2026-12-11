@@ -68,6 +68,7 @@ movie-services/
 ├─ db/                          # provided SQLite files (committed, opened read-only)
 ├─ docs/
 │  ├─ specs/movie-api.md        # this spec
+│  ├─ verification.md           # results of walking every UP/FM row against the running build
 │  └─ screenshots/              # Postman screenshots for the README
 ├─ postman/movie-api.postman_collection.json
 ├─ src/
@@ -199,7 +200,7 @@ SELECT AVG(rating) AS average FROM ratings WHERE movieId = ?;
 
 ### 5.4 API contract
 
-Base path `/api/v1`. All responses are `application/json; charset=utf-8` and carry `X-Request-Id`.
+Base path `/api/v1`. Every response carries `X-Request-Id`, and every response with a body is `application/json; charset=utf-8`. The one exception is `OPTIONS`, which Express answers itself with an `Allow` header (for example `GET, HEAD`) and a short text body; nothing calls it today, and CORS would replace it if a browser client on another origin is added.
 
 **MovieSummary** (all list endpoints)
 
@@ -426,7 +427,7 @@ Verify-only (manual, logged in the handoff): FM-24, FM-25 (run with bad env), FM
 
 - Gates: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` all pass. CI workflow green on the first push.
 - `verify-feature` walks: UP-01 … UP-18, FM-01 … FM-34.
-- Postman screenshots in `docs/screenshots/` for: list all, page 2, details (with rating), by year asc, by year desc, by genre, one 400, one 404. Embedded in the README.
+- Postman screenshots in `docs/screenshots/` for every request in the collection (14): the four stories with their variants, four errors, the empty-genre page and `/health`. Two are embedded in the README and the rest linked.
 
 ## 13. Rollout and runbook
 
